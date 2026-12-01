@@ -1,26 +1,50 @@
-# 实验七 · 双向部署确认与部署加固
+# 实验7 deploy-hardening：部署加固与健康检查
 
-> 对应课程实验：实验7（配置外置 + 健康检查）
-> 技术栈：JavaEE8、JDBC、MySQL 8、Docker Compose（healthcheck）、Tomcat 9
+## 本工程做什么
 
-## 功能
+在实验5 已经能跑的基础上做三件事：换端口、加健康检查、写冒烟脚本，让部署结果可自证。
 
-加固项一：**配置外置**——数据库地址、账号、密码全部从环境变量读取（`DBUtil` 的
-`setting()` 先读环境变量再读 `-D` 参数，最后回落到默认值），换环境不改代码、不重打包。
+## 三项加固
 
-加固项二：**健康检查**——新增 `/health`，返回应用与数据库状态；compose 中 MySQL 增加
-`healthcheck`，应用改为 `depends_on: condition: service_healthy`，消除启动顺序问题。
+1. **端口**：8080 被本机其他服务占用，Tomcat 的 Connector 改为 18080，并在文档里写明“不改既有服务，只改本项目”；
+2. **/health 探针**：StatusServlet 同时映射 /hello 与 /health，返回服务器时间、Servlet 初始化时间、
+   上下文路径、Java 版本、Tomcat 版本以及数据库连接状态（UP / DOWN），排错时先看这一页；
+3. **冒烟脚本**：scripts/smoke.ps1 四项断言——health-200、db-up、anonymous-302、student-403，
+   任一失败即非零退出，可用于每次部署后的快速回归。
 
-## 运行步骤
+## 实测
 
-1. `cp .env.example .env`，修改数据库密码
-2. `mvn clean package -DskipTests`
-3. `docker compose up -d --build`
-4. `curl http://127.0.0.1:8080/score/health` 应返回 `status":"UP`
+/health 返回 200 且“数据库连接正常”；未登录访问教师页 302 到 login.jsp?expired=1；
+学生 20230001 访问教师页 403；四项断言全部 PASS。
 
-## 说明
+## 备份
 
-本实验的两次部署（我部署搭档的、搭档部署我的）都成功了；加固项正是从这两次失败里提炼的：前者暴露文档缺建库步骤，后者暴露硬编码地址换环境即失效。
+部署前用 mysqldump 导出 score_management，得到 5,560 字节的 score_management_backup.sql，
+回滚时直接 source 该文件即可。
 
----
-昆明学院 软件工程 软件2411班 李应平 24110741045
+## 环境基线（与实验报告一致）
+
+| 组件 | 版本 | 说明 |
+|---|---|---|
+| JDK | 1.8.0_261 | `javax.servlet.*` 体系，不用 jakarta |
+| Maven | 3.8.6 | 打包出 score-management.war |
+| Tomcat | 9.0.85 | 端口 18080（本机 8080 被其他服务占用） |
+| MySQL | 8.0.45 | 库名 score_management，账号 root/123456 |
+
+数据库脚本见 sql/score_management.sql，可重复执行：脚本自带 `CREATE DATABASE IF NOT EXISTS`，
+数据用 `INSERT ... ON DUPLICATE KEY UPDATE`，重复导入不会产生重复记录。
+
+导入后应有 4 个账号、9 条成绩：
+
+| 账号 | 姓名 | 角色 |
+|---|---|---|
+| teacher | 张老师 | TEACHER |
+| 20230001 | 李小明 | STUDENT |
+| 20230002 | 王小华 | STUDENT |
+| 20230003 | 赵小雨 | STUDENT |
+
+## 部署方式
+
+1. `mvn clean package`，产物是 target/score-management.war；
+2. 复制到 Tomcat 的 webapps 目录，启动容器；
+3. 访问 http://localhost:18080/score-management/ ，教师账号 teacher/123456。

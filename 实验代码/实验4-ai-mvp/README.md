@@ -1,23 +1,50 @@
-# 实验四 · AI 辅助编程入门与 MVP
+# 实验4 ai-mvp：AI 辅助下的最小可用闭环
 
-> 对应课程实验：实验4（AI 协作 + 最小可用版本）
-> 技术栈：JavaEE8、JDBC、MySQL 8、Maven WAR
+## 本工程做什么
 
-## 功能
+把 AI 给出的初稿收敛成一个能跑的最小闭环：登录 → 看列表 → 新增一条成绩 → 列表刷新。
+重点不在功能多少，而在“AI 写的代码哪些能直接用、哪些必须改”。
 
-1. **MVP 范围**：只做“成绩列表 + 新增”两条链路，其余功能留到实验五
-2. **AI 生成后人工修改**：DAO 的字符串拼接改为 `PreparedStatement`，逻辑从 Servlet 拆到 Service
-3. **协作记录**：`docs/AI协作记录.md` 记录 prompt、AI 输出、修改理由与验证结果
+## 本工程相对实验3 的变化
 
-## 运行步骤
+- 新增成绩的写操作改为 PreparedStatement 参数绑定，科目不再拼进 SQL；
+- 校验从 Servlet 里抽到 ScoreService，Servlet 只负责取参数和转发；
+- 保留一个已知不足：DAO 每次调用新建连接、用完即关，没有连接池（教学演示够用，并发下会频繁握手）。
 
-1. `mysql -uroot -p < sql/init.sql`
-2. `mvn clean package`，部署 `target/score-mvp.war`
-3. 访问 `http://localhost:8080/score-mvp/score/list`
+## 三条被核查纠正的 AI 偏差
 
-## 说明
+1. AI 初稿写 JDK 1.8.0_202、MySQL 8.0.36，实机是 1.8.0_261、8.0.45；
+2. AI 假定工程里一定有一个 score_db 库，实际是 score_management；
+3. AI 用了 2024001—2024005 五条演示数据，库里实际是 20230001—20230003 三个学生共 9 条。
 
-本实验起允许使用 AI，但每段 AI 代码都必须经过“读—改—跑—记”四步，未跑通的不写进结论。
+## 相关文档
 
----
-昆明学院 软件工程 软件2411班 李应平 24110741045
+- docs/MVP范围.md：本次做什么、不做什么
+- docs/AI审查记录.md：逐条审查结论
+
+## 环境基线（与实验报告一致）
+
+| 组件 | 版本 | 说明 |
+|---|---|---|
+| JDK | 1.8.0_261 | `javax.servlet.*` 体系，不用 jakarta |
+| Maven | 3.8.6 | 打包出 score-management.war |
+| Tomcat | 9.0.85 | 端口 18080（本机 8080 被其他服务占用） |
+| MySQL | 8.0.45 | 库名 score_management，账号 root/123456 |
+
+数据库脚本见 sql/score_management.sql，可重复执行：脚本自带 `CREATE DATABASE IF NOT EXISTS`，
+数据用 `INSERT ... ON DUPLICATE KEY UPDATE`，重复导入不会产生重复记录。
+
+导入后应有 4 个账号、9 条成绩：
+
+| 账号 | 姓名 | 角色 |
+|---|---|---|
+| teacher | 张老师 | TEACHER |
+| 20230001 | 李小明 | STUDENT |
+| 20230002 | 王小华 | STUDENT |
+| 20230003 | 赵小雨 | STUDENT |
+
+## 部署方式
+
+1. `mvn clean package`，产物是 target/score-management.war；
+2. 复制到 Tomcat 的 webapps 目录，启动容器；
+3. 访问 http://localhost:18080/score-management/ ，教师账号 teacher/123456。

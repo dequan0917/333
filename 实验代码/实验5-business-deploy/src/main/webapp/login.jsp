@@ -1,42 +1,66 @@
-<%@ page contentType="text/html; charset=UTF-8" pageEncoding="UTF-8" %>
+<%@ page contentType="text/html;charset=UTF-8" pageEncoding="UTF-8" language="java" %>
+<%--
+  ============================================================
+  登录页 login.jsp
+  说明：pageEncoding="UTF-8" 是中文乱码的第二处防护（第一处是 EncodingFilter）
+  本页是唯一不需要登录就能访问的业务页面
+  ============================================================
+--%>
 <%@ taglib prefix="c" uri="http://java.sun.com/jsp/jstl/core" %>
+<%@ taglib prefix="fn" uri="http://java.sun.com/jsp/jstl/functions" %>
+<c:set var="ctx" value="${pageContext.request.contextPath}" />
 <!DOCTYPE html>
 <html lang="zh-CN">
 <head>
     <meta charset="UTF-8">
-    <title>成绩管理系统 - 登录</title>
-    <style>
-        body { font-family: "Microsoft YaHei", Arial, sans-serif; margin: 32px; color: #222; }
-        h1 { font-size: 22px; margin: 0 0 16px; }
-        table { border-collapse: collapse; width: 100%; font-size: 14px; }
-        th, td { border: 1px solid #d9d9d9; padding: 8px 10px; text-align: left; }
-        th { background: #edf2f9; font-weight: 600; }
-        tr:nth-child(even) td { background: #fafcff; }
-        .fail { color: #c0392b; font-weight: 600; }
-        .pass { color: #1e8449; }
-        .empty { color: #888; padding: 20px 0; }
-        .box { border: 1px solid #d9d9d9; border-radius: 6px; padding: 16px 20px; margin-top: 22px; max-width: 520px; }
-        .box h2 { font-size: 16px; margin: 0 0 12px; }
-        label { display: inline-block; width: 62px; color: #555; }
-        input[type=text], input[type=password], input[type=number] { padding: 5px 8px; width: 200px; border: 1px solid #ccc; border-radius: 4px; }
-        button { padding: 6px 16px; background: #2d6cdf; color: #fff; border: 0; border-radius: 4px; cursor: pointer; }
-        .msg { color: #c0392b; margin-bottom: 12px; }
-        .bar { margin-bottom: 14px; font-size: 14px; color: #555; }
-        .bar a { color: #2d6cdf; text-decoration: none; margin-left: 12px; }
-    </style>
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>登录 - 班级学生成绩管理系统</title>
+    <link rel="stylesheet" href="${ctx}/css/style.css">
 </head>
-<body>
-<h1>成绩管理系统 - 登录</h1>
-<div class="box">
-    <c:if test="${not empty msg}">
-        <p class="msg">${msg}</p>
+<body class="login-page">
+
+<div class="login-box">
+    <h1>班级学生成绩管理系统</h1>
+    <p class="subtitle">原生 JavaEE MVC · Servlet + JSP + JDBC</p>
+
+    <%-- 登录失败提示：由 LoginServlet 通过 request.setAttribute("errorMessage") 传入 --%>
+    <c:if test="${not empty requestScope.errorMessage}">
+        <div class="alert alert-danger">
+            <c:out value="${requestScope.errorMessage}" escapeXml="false" />
+        </div>
     </c:if>
-    <form method="post" action="${pageContext.request.contextPath}/login">
-        <p><label>用户名</label><input type="text" name="username" value="${username}" required></p>
-        <p><label>密码</label><input type="password" name="password" required></p>
-        <p><button type="submit">登录</button></p>
+
+    <%-- 会话过期提示：AuthFilter 重定向时带过来的参数 --%>
+    <c:if test="${param.expired == '1'}">
+        <div class="alert alert-warning">登录状态已失效，请重新登录。</div>
+    </c:if>
+
+    <%-- 正常退出提示：LogoutServlet 重定向时带过来的参数 --%>
+    <c:if test="${param.logout == '1'}">
+        <div class="alert alert-success">您已安全退出。</div>
+    </c:if>
+
+    <%-- 表单提交到 LoginServlet（web.xml 中映射为 /login），必须用 POST，密码不能出现在地址栏 --%>
+    <form action="${ctx}/login" method="post" autocomplete="off">
+        <label for="username">账号</label>
+        <input type="text" id="username" name="username"
+               value="<c:out value='${requestScope.username}'/>"
+               placeholder="教师账号或学号" maxlength="50" required autofocus>
+
+        <label for="password">密码</label>
+        <input type="password" id="password" name="password"
+               placeholder="请输入密码" maxlength="50" required>
+
+        <button type="submit" class="btn btn-primary btn-block">登 录</button>
     </form>
-    <p class="empty" style="font-size:12px">测试账号：teacher / 123456</p>
+
+    <div class="demo-tip">
+        <p><strong>演示账号</strong></p>
+        <p>教师：<code>teacher</code> / <code>123456</code></p>
+        <p>学生：<code>20230001</code> / <code>123456</code></p>
+        <p>学生：<code>20230002</code> / <code>123456</code></p>
+    </div>
 </div>
+
 </body>
 </html>

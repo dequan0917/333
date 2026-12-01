@@ -1,76 +1,52 @@
-# 学生成绩管理系统（score-management）
+# 实验8 final：交付版
 
-JavaEE8 课程设计：教师登录后维护学生成绩，支持录入、修改留痕、按课程筛选与班级统计。
+## 本工程做什么
 
-- 仓库：https://github.com/dequan0917/333
-- 课程：Java EE 及高级开发（昆明学院 软件工程 软件2411班）
+交付版本体：与搭档的 score-management 工程结构一致（com.score 包，14 个 Java 文件），
+额外带验收清单与复现步骤，用于课程最终验收。
 
-## 技术栈
+## 交付物清单
 
-| 层 | 选型 |
+| 项目 | 状态 |
 |---|---|
-| Web 容器 | Apache Tomcat 9.0.x |
-| 规范 | JavaEE8（`javax.servlet.*`），**不使用** JakartaEE / Tomcat 10+ |
-| 语言/构建 | JDK 1.8、Maven 3.8+、WAR 打包 |
-| 视图 | JSP + JSTL 1.2 + EL |
-| 持久层 | JDBC + `PreparedStatement` + MySQL 8.0 |
-| 部署 | Docker（`tomcat:9.0-jdk8-temurin` + `mysql:8.0`）+ Docker Compose |
+| 8 份实验报告 | 已完成，放在仓库 实验报告/ 目录 |
+| 8 套实验工程 | 已完成，本目录下 8 个子目录 |
+| 数据库脚本可重复执行 | 是，CREATE DATABASE IF NOT EXISTS + ON DUPLICATE KEY UPDATE |
+| 未使用 jakarta.* 包名 | 是，全量 javax.servlet |
+| 可复现构建 | mvn clean package，实测 BUILD SUCCESS |
 
-## 功能
+## 复现六步
 
-| 用例 | 说明 |
-|---|---|
-| 登录/注销 | Session 保存登录用户，30 分钟超时，注销 `invalidate()` |
-| 成绩列表 | 按课程筛选，显示修改人与修改时间 |
-| 录入成绩 | 学号/课程非空、成绩 0—100 校验 |
-| 修改成绩 | 记录修改人与修改时间（业务规则 R2） |
-| 成绩统计 | 平均分、及格率（≥60）、记录数 |
+1. 启动 MySQL（服务名 MySQL_WJKJ），确认 3306 可连；
+2. 执行 sql/score_management.sql，得到 4 个账号、9 条成绩；
+3. 确认 JAVA_HOME 指向 JDK 1.8，Tomcat 9.0.85 的 Connector 为 18080；
+4. mvn clean package，得到 target/score-management.war；
+5. 复制到 webapps 并启动，日志出现 Server startup；
+6. 访问 /score-management/，教师 teacher/123456 登录，看到指标卡 9/6/3/3。
 
-## 快速开始
+## 环境基线（与实验报告一致）
 
-```bash
-# 方式一：Docker（推荐）
-cp .env.example .env          # 修改 DB_ROOT_PWD
-mvn clean package -DskipTests
-docker compose up -d --build
-curl http://127.0.0.1:8080/score/health
-
-# 方式二：本地 Tomcat
-mysql -uroot -p < sql/init.sql
-mvn clean package -DskipTests
-cp target/score-management.war $CATALINA_HOME/webapps/
-$CATALINA_HOME/bin/startup.sh
-```
-
-访问 `http://localhost:8080/score-management/login.jsp`，账号 `teacher / 123456`。
-
-## 目录结构
-
-```
-src/main/java/com/score/
-├── model/      Score、User
-├── dao/        ScoreDao、UserDao、DaoException
-├── service/    ScoreService（业务规则）、UserService、BizException
-├── servlet/    Login、Logout、ScoreList、ScoreAdd、ScoreUpdate、Stats、Health
-├── filter/     EncodingFilter、LoginFilter
-└── util/       DBUtil（环境变量注入）
-src/main/webapp/
-├── login.jsp
-└── WEB-INF/views/  list.jsp、stats.jsp、error.jsp
-sql/init.sql    建库建表与测试数据
-DEPLOY.md       部署说明（Docker / 手动两种）
-docs/           AI 使用记录、提交记录
-```
-
-## 配对部署验证
-
-| 方向 | 结果 | 证据 |
+| 组件 | 版本 | 说明 |
 |---|---|---|
-| 我部署搭档的 library-system | 成功 | `curl` 返回 200，完成借出流程 |
-| 搭档部署本项目的 WAR | 成功 | 补充建库步骤后，在 Ubuntu 20.04 + Tomcat 9.0.83 上一次通过 |
+| JDK | 1.8.0_261 | `javax.servlet.*` 体系，不用 jakarta |
+| Maven | 3.8.6 | 打包出 score-management.war |
+| Tomcat | 9.0.85 | 端口 18080（本机 8080 被其他服务占用） |
+| MySQL | 8.0.45 | 库名 score_management，账号 root/123456 |
 
-## 已知边界
+数据库脚本见 sql/score_management.sql，可重复执行：脚本自带 `CREATE DATABASE IF NOT EXISTS`，
+数据用 `INSERT ... ON DUPLICATE KEY UPDATE`，重复导入不会产生重复记录。
 
-- 密码为明文比对，仅课程演示用；生产需加盐哈希（BCrypt）并加传输层加密
-- 学生端“查看个人成绩”未实现，当前版本聚焦教师端闭环
-- 单机单实例，无反向代理、无 TLS、无连接池调优，不适合高并发生产环境
+导入后应有 4 个账号、9 条成绩：
+
+| 账号 | 姓名 | 角色 |
+|---|---|---|
+| teacher | 张老师 | TEACHER |
+| 20230001 | 李小明 | STUDENT |
+| 20230002 | 王小华 | STUDENT |
+| 20230003 | 赵小雨 | STUDENT |
+
+## 部署方式
+
+1. `mvn clean package`，产物是 target/score-management.war；
+2. 复制到 Tomcat 的 webapps 目录，启动容器；
+3. 访问 http://localhost:18080/score-management/ ，教师账号 teacher/123456。
