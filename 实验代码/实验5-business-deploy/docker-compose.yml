@@ -1,0 +1,25 @@
+# 实验五：应用 + 数据库一键启动（未做健康检查，启动顺序靠 depends_on）
+services:
+  mysql:
+    image: mysql:8.0
+    container_name: score-mysql
+    environment:
+      MYSQL_ROOT_PASSWORD: ${DB_ROOT_PWD:-root123}
+      MYSQL_DATABASE: score_db
+      TZ: Asia/Shanghai
+    volumes:
+      - ./sql/init.sql:/docker-entrypoint-initdb.d/init.sql:ro
+    ports:
+      - "3306:3306"
+
+  app:
+    build: .
+    container_name: score-app
+    ports:
+      - "8080:8080"
+    environment:
+      DB_URL: "jdbc:mysql://mysql:3306/score_db?useSSL=false&characterEncoding=utf8&serverTimezone=Asia/Shanghai"
+      DB_USER: root
+      DB_PASSWORD: ${DB_ROOT_PWD:-root123}
+    depends_on:
+      - mysql
