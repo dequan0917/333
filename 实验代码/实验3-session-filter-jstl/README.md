@@ -29,7 +29,7 @@ AuthFilter 按 URL 前缀做角色控制，页面用 JSTL 渲染列表与提示�
 | MySQL | 8.0.45 | 库名 score_management，账号 root/123456 |
 
 数据库脚本见 sql/score_management.sql，可重复执行：脚本自带 `CREATE DATABASE IF NOT EXISTS`，
-数据用 `INSERT ... ON DUPLICATE KEY UPDATE`，重复导入不会产生重复记录。
+演示数据用 `INSERT IGNORE` 写入固定 id，重复导入不会产生重复记录。
 
 导入后应有 4 个账号、9 条成绩：
 

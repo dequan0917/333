@@ -11,7 +11,7 @@
 |---|---|
 | 8 份实验报告 | 已完成，放在仓库 实验报告/ 目录 |
 | 8 套实验工程 | 已完成，本目录下 8 个子目录 |
-| 数据库脚本可重复执行 | 是，CREATE DATABASE IF NOT EXISTS + ON DUPLICATE KEY UPDATE |
+| 数据库脚本可重复执行 | 是，CREATE DATABASE IF NOT EXISTS + INSERT IGNORE |
 | 未使用 jakarta.* 包名 | 是，全量 javax.servlet |
 | 可复现构建 | mvn clean package，实测 BUILD SUCCESS |
 
@@ -34,7 +34,7 @@
 | MySQL | 8.0.45 | 库名 score_management，账号 root/123456 |
 
 数据库脚本见 sql/score_management.sql，可重复执行：脚本自带 `CREATE DATABASE IF NOT EXISTS`，
-数据用 `INSERT ... ON DUPLICATE KEY UPDATE`，重复导入不会产生重复记录。
+演示数据用 `INSERT IGNORE` 写入固定 id，重复导入不会产生重复记录。
 
 导入后应有 4 个账号、9 条成绩：
 
